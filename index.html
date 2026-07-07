@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>amiaghost</title>
+<style>
+  :root {
+    --bg:#0a0e17; --bg2:#0d1220; --panel:#141b2c; --panel2:#182034;
+    --border:#26304a; --border2:#33405f;
+    --ink:#e9edf6; --muted:#8592ac; --faint:#5c6883;
+    --accent:#4f6bff; --gold:#e8b64c;
+    --hot:#f0663f; --cool:#35d0ba;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing:border-box; }
+  html,body { margin:0; }
+  body {
+    background:
+      radial-gradient(1100px 500px at 78% -8%, rgba(79,107,255,.10), transparent 60%),
+      radial-gradient(900px 500px at 0% 0%, rgba(53,208,186,.05), transparent 55%),
+      var(--bg);
+    color:var(--ink); font-family:var(--sans); font-size:15px; line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .shell { max-width:960px; margin:0 auto; padding:32px 20px 80px; }
+
+  .top { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  .brand { display:flex; align-items:center; gap:11px; }
+  .brand .mark { width:11px; height:11px; border-radius:2px;
+    background:conic-gradient(from 210deg, var(--hot), var(--accent), var(--cool), var(--hot));
+    box-shadow:0 0 14px rgba(79,107,255,.55); }
+  h1 { font-size:16px; letter-spacing:.14em; text-transform:lowercase; margin:0; font-weight:650; }
+  .eyebrow { font-family:var(--mono); font-size:11px; color:var(--faint);
+    letter-spacing:.12em; text-transform:uppercase; margin-top:2px; }
+
+  button { font-family:var(--sans); font-size:13px; font-weight:550; cursor:pointer;
+    border:1px solid var(--border2); background:var(--panel); color:var(--ink);
+    border-radius:9px; padding:9px 15px; transition:border-color .12s, background .12s; }
+  button:hover { border-color:var(--accent); background:var(--panel2); }
+
+  .lang { display:inline-flex; border:1px solid var(--border2); border-radius:8px; overflow:hidden; }
+  .lang-btn { background:var(--panel); border:none; border-radius:0; color:var(--muted);
+    font-family:var(--mono); font-size:12px; font-weight:600; letter-spacing:.05em; padding:7px 12px; }
+  .lang-btn:hover { background:var(--panel2); color:var(--ink); border:none; }
+  .lang-btn.is-active { background:var(--accent); color:#fff; }
+
+  .board { margin-top:22px; display:grid; grid-template-columns:280px 1fr; gap:24px;
+    background:linear-gradient(180deg, var(--panel), var(--bg2));
+    border:1px solid var(--border); border-radius:18px; padding:26px; align-items:center; }
+  .gauge-wrap { position:relative; width:280px; height:172px; }
+  .gauge-num { position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:flex-end; padding-bottom:6px; text-align:center; }
+  .gauge-num .score { font-family:var(--mono); font-size:44px; font-weight:600; line-height:1; letter-spacing:-.02em; }
+  .gauge-num .of { font-family:var(--mono); font-size:12px; color:var(--muted); margin-top:6px; }
+  .readout .tier-name { font-size:26px; font-weight:680; letter-spacing:-.01em; line-height:1.1; }
+  .readout .flavor { color:var(--muted); margin-top:6px; max-width:34ch; }
+  .cov { display:inline-flex; align-items:baseline; gap:8px; margin-top:16px;
+    font-family:var(--mono); font-size:12px; color:var(--faint); letter-spacing:.06em; text-transform:uppercase; }
+  .cov b { font-size:16px; color:var(--ink); font-weight:600; }
+  .mini { display:flex; gap:10px; margin-top:18px; flex-wrap:wrap; }
+  .chip { font-family:var(--mono); font-size:11px; color:var(--muted);
+    border:1px solid var(--border); background:var(--panel2); border-radius:7px; padding:7px 10px; }
+  .chip b { color:var(--ink); font-size:13px; }
+  .chip.warn { border-color:rgba(232,182,76,.4); color:var(--gold); }
+  .chip.warn b { color:var(--gold); }
+
+  .banner { margin-top:14px; font-size:12.5px; color:var(--gold);
+    background:rgba(232,182,76,.08); border:1px solid rgba(232,182,76,.28);
+    border-radius:10px; padding:9px 12px; display:none; }
+
+  .cat { margin-top:30px; }
+  .cat-head { display:flex; align-items:baseline; gap:12px; padding-bottom:10px; border-bottom:1px solid var(--border); }
+  .cat-idx { font-family:var(--mono); font-size:12px; color:var(--faint); }
+  .cat-title { font-size:15px; font-weight:640; letter-spacing:.01em; }
+  .cat-sub { color:var(--faint); font-size:13px; font-weight:400; }
+  .cat-flag { font-family:var(--mono); font-size:9px; letter-spacing:.12em; color:var(--hot);
+    border:1px solid rgba(240,102,63,.4); border-radius:5px; padding:2px 5px; margin-left:9px; vertical-align:2px; }
+  .cat-score { margin-left:auto; font-family:var(--mono); font-size:12px; color:var(--muted); }
+  .cat-score b { color:var(--cool); }
+
+  .item { display:flex; gap:14px; padding:14px 6px; border-bottom:1px solid rgba(38,48,74,.55);
+    cursor:pointer; transition:background .12s ease; align-items:flex-start; }
+  .item:hover { background:rgba(79,107,255,.045); }
+  .item:last-child { border-bottom:none; }
+  .box { flex:none; width:22px; height:22px; margin-top:1px; border-radius:6px;
+    border:1.5px solid var(--border2); background:var(--panel); display:grid; place-items:center; transition:all .14s ease; }
+  .box svg { width:13px; height:13px; opacity:0; transform:scale(.5); transition:all .16s ease; }
+  .item.done .box { background:var(--cool); border-color:var(--cool); box-shadow:0 0 0 4px rgba(53,208,186,.14); }
+  .item.done .box svg { opacity:1; transform:scale(1); }
+  .item.done .lbl { color:var(--muted); }
+  .item.done .lbl b { text-decoration:line-through; text-decoration-color:var(--faint); }
+  .body { flex:1; min-width:0; }
+  .lbl b { font-weight:560; color:var(--ink); font-size:14.5px; }
+  .why { color:var(--faint); font-size:12.5px; margin-top:3px; }
+  .tags { display:flex; align-items:center; gap:7px; margin-top:7px; flex-wrap:wrap; }
+  .tag { font-family:var(--mono); font-size:9.5px; letter-spacing:.1em; text-transform:uppercase;
+    padding:2px 6px; border-radius:5px; border:1px solid var(--border2); color:var(--muted); }
+  .tag.pri { color:var(--hot); border-color:rgba(240,102,63,.4); }
+  .tag.rec { color:var(--accent); border-color:rgba(79,107,255,.4); }
+  .tag.due { color:var(--gold); border-color:rgba(232,182,76,.5); background:rgba(232,182,76,.08); }
+  .pts { flex:none; font-family:var(--mono); font-size:12px; color:var(--faint); padding-top:2px; min-width:52px; text-align:right; }
+  .item.done .pts { color:var(--cool); }
+
+  .controls { margin-top:34px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  button.danger:hover { border-color:var(--hot); }
+  .spacer { flex:1; }
+  .foot-note { color:var(--faint); font-size:11.5px; margin-top:20px; line-height:1.6; }
+
+  .tabs { display:flex; gap:2px; margin-top:20px; border-bottom:1px solid var(--border); }
+  .tab { background:none; border:none; border-bottom:2px solid transparent; border-radius:0;
+    color:var(--muted); font-size:13.5px; font-weight:560; padding:11px 15px; margin-bottom:-1px; }
+  .tab:hover { color:var(--ink); background:none; border-color:transparent; border-bottom-color:var(--border2); }
+  .tab.is-active { color:var(--ink); border-bottom-color:var(--accent); }
+
+  #view-guide { margin-top:24px; }
+  .lede { color:var(--muted); font-size:15px; max-width:64ch; margin:0 0 8px; }
+  .g-sec { margin-top:36px; }
+  .g-head { display:flex; align-items:baseline; gap:12px; padding-bottom:12px; border-bottom:1px solid var(--border); margin-bottom:18px; }
+  .g-idx { font-family:var(--mono); font-size:12px; color:var(--faint); }
+  .g-title { font-size:16px; font-weight:650; letter-spacing:.01em; }
+  .g-title .g-sub { color:var(--faint); font-size:13px; font-weight:400; }
+
+  .glossary { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .term { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin:0; }
+  .term dt { font-weight:620; font-size:14px; color:var(--ink); }
+  .term dt span { font-family:var(--mono); font-size:10.5px; color:var(--accent); letter-spacing:.05em; margin-left:7px; font-weight:500; }
+  .term dd { margin:6px 0 0; color:var(--muted); font-size:13px; line-height:1.55; }
+
+  .acc { border:1px solid var(--border); border-radius:12px; margin-bottom:9px; background:var(--panel); overflow:hidden; }
+  .acc > summary { cursor:pointer; list-style:none; padding:14px 16px; display:flex; align-items:center; gap:12px; font-weight:560; font-size:14.5px; }
+  .acc > summary::-webkit-details-marker { display:none; }
+  .acc > summary .caret { flex:none; width:16px; height:16px; color:var(--faint); transition:transform .18s ease; }
+  .acc[open] > summary .caret { transform:rotate(90deg); color:var(--accent); }
+  .acc > summary .wt { margin-left:auto; font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--hot); border:1px solid rgba(240,102,63,.4); border-radius:5px; padding:2px 6px; }
+  .acc .acc-body { padding:0 16px 16px 44px; color:var(--muted); font-size:13.5px; line-height:1.62; }
+  .acc .acc-body p { margin:0 0 9px; }
+  .acc .acc-body p:last-child { margin-bottom:0; }
+  .acc .acc-body b { color:var(--ink); font-weight:560; }
+  .acc .acc-body code { font-family:var(--mono); font-size:12px; background:var(--bg2); border:1px solid var(--border); border-radius:5px; padding:1px 5px; color:var(--cool); }
+
+  .myth { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:9px; }
+  .myth .m { color:var(--ink); font-weight:560; font-size:14px; display:flex; gap:9px; }
+  .myth .m .x { color:var(--hot); font-weight:700; flex:none; }
+  .myth .r { color:var(--muted); font-size:13px; line-height:1.55; display:flex; gap:9px; margin-top:8px; }
+  .myth .r .v { color:var(--cool); font-weight:700; flex:none; }
+  .myth .r b { color:var(--ink); font-weight:560; }
+
+  .tm { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .tm .q { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
+  .tm .q .n { font-family:var(--mono); font-size:11px; color:var(--accent); letter-spacing:.1em; }
+  .tm .q h4 { margin:6px 0 5px; font-size:14px; font-weight:620; }
+  .tm .q p { margin:0; color:var(--muted); font-size:13px; line-height:1.55; }
+  .tm-note { margin-top:14px; padding:13px 16px; border-radius:12px; font-size:13.5px; color:var(--ink);
+    background:rgba(79,107,255,.08); border:1px solid rgba(79,107,255,.28); line-height:1.6; }
+  .tm-note b { font-weight:600; }
+
+  .kit { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .kit .k { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:13px 16px; }
+  .kit .k .cat-lbl { font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); }
+  .kit .k p { margin:6px 0 0; color:var(--muted); font-size:13px; line-height:1.55; }
+  .kit .k p b { color:var(--ink); font-weight:560; }
+
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:4px; }
+
+  @media (max-width:680px){
+    .board { grid-template-columns:1fr; justify-items:center; text-align:center; padding:22px; }
+    .readout { display:flex; flex-direction:column; align-items:center; }
+    .cat-score { width:100%; margin:6px 0 0; }
+    .cat-head { flex-wrap:wrap; }
+    .glossary, .tm, .kit { grid-template-columns:1fr; }
+    .acc .acc-body { padding-left:16px; }
+  }
+  @media (prefers-reduced-motion: reduce){ * { transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="top">
+    <div class="brand">
+      <span class="mark"></span>
+      <div>
+        <h1>amiaghost</h1>
+        <div class="eyebrow" id="brandSub"></div>
+      </div>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button class="lang-btn" data-lang="fr">FR</button>
+      <button class="lang-btn" data-lang="en">EN</button>
+    </div>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab is-active" data-view="track" role="tab" aria-selected="true" id="tabTrack"></button>
+    <button class="tab" data-view="guide" role="tab" aria-selected="false" id="tabGuide"></button>
+  </nav>
+
+  <main id="view-track">
+    <section class="board">
+      <div class="gauge-wrap">
+        <svg viewBox="0 0 280 172" width="280" height="172" aria-hidden="true">
+          <path d="M 24 152 A 116 116 0 0 1 256 152" fill="none" stroke="#26304a" stroke-width="16" stroke-linecap="round"/>
+          <path id="arc" d="M 24 152 A 116 116 0 0 1 256 152" fill="none" stroke="#35d0ba" stroke-width="16" stroke-linecap="round"
+                stroke-dasharray="364.4" stroke-dashoffset="364.4"/>
+          <circle id="pip" cx="24" cy="152" r="7" fill="#0a0e17" stroke="#35d0ba" stroke-width="3"/>
+        </svg>
+        <div class="gauge-num">
+          <span class="score" id="score">0</span>
+          <span class="of" id="ofPts"></span>
+        </div>
+      </div>
+      <div class="readout">
+        <div class="tier-name" id="tier">—</div>
+        <div class="flavor" id="flavor"></div>
+        <div class="cov"><span id="covWord"></span> · <b id="cov">0%</b></div>
+        <div class="mini">
+          <span class="chip"><b id="doneN">0</b> / <span id="totalN">0</span> <span id="settingsWord"></span></span>
+          <span class="chip" id="priChip"><b id="priN">0</b> <span id="priWord"></span></span>
+          <span class="chip warn" id="dueChip" style="display:none"><b id="dueN">0</b> <span id="dueWord"></span></span>
+        </div>
+      </div>
+    </section>
+
+    <div class="banner" id="banner"></div>
+    <div id="cats"></div>
+
+    <div class="controls">
+      <button id="exportBtn"></button>
+      <button id="importBtn"></button>
+      <input type="file" id="importFile" accept=".json" hidden>
+      <span class="spacer"></span>
+      <button class="danger" id="resetBtn"></button>
+    </div>
+
+    <div class="foot-note" id="footNote"></div>
+  </main>
+
+  <main id="view-guide" hidden>
+    <p class="lede" id="guideLede"></p>
+    <div id="guide-sections"></div>
+  </main>
+</div>
+
+<script>
+"use strict";
+
+/* ============================ i18n ============================ */
+const UI = {
+  fr: {
+    brandSub:"surface d'exposition · suivi OPSEC local",
+    tabTrack:"Suivi", tabGuide:"Guide & définitions",
+    ofPts:m=>"sur "+m+" pts", covWord:"couverture", settingsWord:"réglages",
+    priWord:"priorités restantes", dueWord:"à refaire",
+    banner:"Progression non sauvegardée dans cet aperçu. Télécharge le fichier et ouvre-le en local (double-clic) pour qu'il retienne tes cases cochées.",
+    exportBtn:"Exporter (sauvegarde .json)", importBtn:"Importer une sauvegarde", resetBtn:"Tout décocher",
+    confirmReset:"Tout décocher et repartir de zéro ?", importError:"Fichier de sauvegarde illisible.",
+    badgePri:"priorité", badgeRec:"récurrent", badgeDue:"à refaire", catFlag:"PRIORITÉ", leverMax:"levier max",
+    footNote:"Rien ne sort de ton appareil : aucune requête réseau, aucune police distante, aucun tracker. Les points sont pondérés selon le levier réel — la règle de non-croisement pèse le plus, le curatif (brokers) le moins. Les réglages marqués « récurrent » réapparaissent comme « à refaire » 90 jours après leur dernière validation.",
+    guideLede:"Le vocabulaire, le « pourquoi » derrière chaque réglage, et les pièges à éviter. L'objectif n'est jamais l'anonymat — il est illusoire dès qu'on a une vie numérique — mais d'augmenter le coût d'un profilage et de tuer l'exposition automatisable, celle qu'un outil ramasse en un lookup.",
+    secGloss:"Glossaire", secGlossSub:"les termes de la session",
+    secBP:"Bonnes pratiques", secBPSub:"le « pourquoi » de chaque réglage",
+    secMyth:"Idées reçues", secMythSub:"ce qui donne un faux sentiment de sécurité",
+    secTM:"Poser son modèle de menace", secTMSub:"où mettre l'effort",
+    secKit:"Boîte à outils", secKitSub:"pour t'auditer toi-même",
+    tmRule:"La règle d'arbitrage :", locale:"fr-FR",
+  },
+  en: {
+    brandSub:"exposure surface · local OPSEC tracker",
+    tabTrack:"Tracker", tabGuide:"Guide & definitions",
+    ofPts:m=>"of "+m+" pts", covWord:"coverage", settingsWord:"settings",
+    priWord:"priorities left", dueWord:"due again",
+    banner:"Progress isn't saved in this preview. Download the file and open it locally (double-click) so it remembers your checks.",
+    exportBtn:"Export (.json backup)", importBtn:"Import a backup", resetBtn:"Clear all",
+    confirmReset:"Clear everything and start over?", importError:"Backup file couldn't be read.",
+    badgePri:"priority", badgeRec:"recurring", badgeDue:"due again", catFlag:"PRIORITY", leverMax:"top leverage",
+    footNote:"Nothing leaves your device: no network requests, no remote fonts, no trackers. Points are weighted by real leverage — the non-crossing rule counts most, cleanup (brokers) least. Settings tagged “recurring” come back as “due again” 90 days after they were last ticked.",
+    guideLede:"The vocabulary, the “why” behind each setting, and the traps to avoid. The goal is never anonymity — it's an illusion once you have a digital life — but to raise the cost of profiling you and kill the automatable exposure, the kind a tool scoops up in a single lookup.",
+    secGloss:"Glossary", secGlossSub:"the terms from the session",
+    secBP:"Best practices", secBPSub:"the “why” behind each setting",
+    secMyth:"Myths", secMythSub:"what gives a false sense of security",
+    secTM:"Set your threat model", secTMSub:"where to spend the effort",
+    secKit:"Toolkit", secKitSub:"to audit yourself",
+    tmRule:"The trade-off rule:", locale:"en-GB",
+  },
+};
+
+const TIERS = [
+  { at:0,   fr:{name:"Exposé",   flavor:"Un lookup te déroule en entier."},                en:{name:"Exposed",   flavor:"One lookup unrolls you completely."} },
+  { at:20,  fr:{name:"Repérable",flavor:"Les pivots faciles sont encore ouverts."},        en:{name:"Traceable", flavor:"The easy pivots are still open."} },
+  { at:40,  fr:{name:"Prudent",  flavor:"Tu commences à coûter cher à profiler."},          en:{name:"Careful",   flavor:"You're starting to cost real effort to profile."} },
+  { at:60,  fr:{name:"Discret",  flavor:"Plus de piste automatisable évidente."},           en:{name:"Discreet",  flavor:"No obvious automatable trail left."} },
+  { at:80,  fr:{name:"Furtif",   flavor:"Il ne reste surtout que du curatif."},             en:{name:"Stealth",   flavor:"Mostly cleanup work remains."} },
+  { at:100, fr:{name:"Fantôme",  flavor:"Exposition automatisable réduite au minimum."},    en:{name:"Ghost",     flavor:"Automatable exposure cut to the minimum."} },
+];
+
+const DATA = [
+  { title:{fr:"Reconnaissance",en:"Reconnaissance"}, sub:{fr:"connais ton exposition",en:"know your exposure"}, items:[
+    { id:"self_osint", pts:8, recurring:true, label:{fr:"Se chercher soi-même (mail / pseudo / numéro) dans un outil OSINT",en:"Look yourself up (email / handle / number) in an OSINT tool"}, why:{fr:"Tu ne réduis que ce que tu vois.",en:"You can only reduce what you can see."} },
+    { id:"hibp", pts:6, recurring:true, label:{fr:"Vérifier ses mails sur Have I Been Pwned",en:"Check your emails on Have I Been Pwned"} },
+    { id:"hibp_alert", pts:6, label:{fr:"Activer les alertes de fuite sur ses mails",en:"Turn on breach alerts for your emails"} },
+    { id:"reverse_avatar", pts:6, recurring:true, label:{fr:"Reverse-image search sur ses avatars",en:"Reverse-image search your avatars"}, why:{fr:"L'avatar est un pivot, au même titre qu'un pseudo.",en:"An avatar is a pivot, just like a handle."} },
+    { id:"dorks", pts:6, recurring:true, label:{fr:"Google dorks sur son nom, ses handles, ses mails",en:"Google dorks on your name, handles and emails"} },
+  ]},
+  { title:{fr:"Compartimentation",en:"Compartmentation"}, sub:{fr:"casse les pivots",en:"break the pivots"}, priority:true, items:[
+    { id:"non_crossing", pts:20, priority:true, label:{fr:"Zéro identifiant partagé entre deux pools — la règle mère",en:"Zero shared identifier between two pools — the master rule"}, why:{fr:"Un seul croisement relie tout. C'est LA priorité, tout le reste tourne autour.",en:"A single crossing links everything. This is THE priority; all the rest orbits it."} },
+    { id:"distinct_handles", pts:12, priority:true, label:{fr:"Un handle distinct (sans racine commune) par plateforme",en:"A distinct handle (no shared root) per platform"}, why:{fr:"Le fuzzy-match reclusterise les variantes d'un même radical.",en:"Fuzzy matching re-clusters variants of the same root."} },
+    { id:"alias_mail", pts:12, priority:true, label:{fr:"Un mail alias par pool d'usage (perso / loisir)",en:"One email alias per usage pool (personal / leisure)"} },
+    { id:"dedicated_number", pts:10, priority:true, label:{fr:"Numéro dédié (eSIM) pour le pool public / loisir",en:"A dedicated number (eSIM) for the public / leisure pool"} },
+    { id:"perso_number", pts:8, label:{fr:"Numéro perso réservé au pool privé",en:"Personal number reserved for the private pool"} },
+    { id:"distinct_avatar", pts:8, label:{fr:"Un avatar distinct (ou neutre) par pool",en:"A distinct (or neutral) avatar per pool"} },
+    { id:"google_pool", pts:8, label:{fr:"Un compte Google par pool pour le SSO — jamais croiser",en:"One Google account per pool for SSO — never cross them"}, why:{fr:"Le SSO relie le compte à ton Google : utilise celui du bon pool.",en:"SSO links the account to your Google: use the one for the right pool."} },
+  ]},
+  { title:{fr:"Minimisation des comptes",en:"Account minimization"}, sub:{fr:"réduis la surface",en:"shrink the surface"}, items:[
+    { id:"private", pts:6, label:{fr:"Comptes en privé quand c'est possible",en:"Private accounts wherever possible"} },
+    { id:"discoverability", pts:8, label:{fr:"Couper la discoverability (find-by-mail/tel, suggestions contacts)",en:"Kill discoverability (find-by-email/phone, contact suggestions)"} },
+    { id:"genericize", pts:5, label:{fr:"Génériciser bio / nom affiché / avatar",en:"Genericize bio / display name / avatar"} },
+    { id:"no_optional", pts:4, label:{fr:"Ne pas remplir les champs de profil optionnels",en:"Leave optional profile fields empty"} },
+    { id:"remove_old_id", pts:8, priority:true, label:{fr:"Retirer l'ancien identifiant après migration, pas juste ajouter le nouveau",en:"Remove the old identifier after migrating, don't just add the new one"}, why:{fr:"Un numéro/mail résiduel en recovery maintient la liaison.",en:"A leftover recovery number/email keeps the link alive."} },
+    { id:"check_recovery", pts:6, label:{fr:"Vérifier qu'aucun numéro/mail de recovery résiduel ne te relie",en:"Check no leftover recovery number/email still links you"} },
+  ]},
+  { title:{fr:"Fuites & authentification",en:"Breaches & authentication"}, sub:{fr:"blinde l'accès",en:"harden access"}, items:[
+    { id:"pwd_manager", pts:8, label:{fr:"Gestionnaire de mots de passe, mot de passe unique par compte",en:"Password manager, a unique password per account"} },
+    { id:"totp", pts:8, priority:true, label:{fr:"2FA en TOTP (app) plutôt qu'en SMS",en:"TOTP-based 2FA (app) rather than SMS"}, why:{fr:"Résistant au SIM-swap.",en:"Resistant to SIM-swapping."} },
+    { id:"no_sso_sensitive", pts:8, label:{fr:"Pas de SSO sur les comptes sensibles (banque, mail principal, admin)",en:"No SSO on sensitive accounts (bank, main email, admin)"} },
+    { id:"harden_google", pts:8, priority:true, label:{fr:"Blinder le compte Google lui-même (TOTP / clé physique)",en:"Harden the Google account itself (TOTP / security key)"}, why:{fr:"Avec le SSO, c'est devenu ta clé maîtresse.",en:"With SSO, it's become your master key."} },
+    { id:"rotate_breached", pts:6, recurring:true, label:{fr:"Changer les mots de passe exposés dans des fuites",en:"Rotate passwords exposed in breaches"} },
+  ]},
+  { title:{fr:"Fuites opérationnelles",en:"Operational leaks"}, sub:{fr:"les indices discrets",en:"the quiet tells"}, items:[
+    { id:"exif", pts:5, label:{fr:"Retirer l'EXIF / la géoloc des photos publiques",en:"Strip EXIF / geolocation from public photos"} },
+    { id:"patterns", pts:4, label:{fr:"Surveiller ses patterns d'activité (heures / fuseau)",en:"Watch your activity patterns (hours / timezone)"} },
+    { id:"cross_posting", pts:6, label:{fr:"Éviter le cross-posting qui relie des comptes séparés",en:"Avoid cross-posting that links separated accounts"} },
+  ]},
+  { title:{fr:"Curatif & brokers",en:"Cleanup & brokers"}, sub:{fr:"nettoyer l'existant — phase 2",en:"clean up what's already out — phase 2"}, items:[
+    { id:"broker_optout", pts:5, recurring:true, label:{fr:"Opt-out des data brokers",en:"Opt out of data brokers"} },
+    { id:"gdpr", pts:5, label:{fr:"Demandes d'effacement RGPD (art. 17)",en:"GDPR erasure requests (art. 17)"} },
+    { id:"google_results", pts:4, label:{fr:"Suppression via Google « Results about you »",en:"Removal via Google “Results about you”"} },
+  ]},
+  { title:{fr:"Cadence",en:"Cadence"}, sub:{fr:"ça ne tient que dans la durée",en:"it only holds over time"}, items:[
+    { id:"quarterly", pts:10, recurring:true, label:{fr:"Audit trimestriel du footprint (20 min)",en:"Quarterly footprint audit (20 min)"}, why:{fr:"Un footprint se re-dégrade seul : nouveaux comptes, nouvelles fuites.",en:"A footprint decays on its own: new accounts, new breaches."} },
+    { id:"migration_log", pts:6, label:{fr:"Tenir à jour le suivi de migration des numéros / mails",en:"Keep the number/email migration log up to date"} },
+  ]},
+];
+
+const GLOSSARY = [
+  { t:{fr:"OSINT",en:"OSINT"}, tag:"open source intelligence", d:{fr:"Renseignement à partir de sources ouvertes : profils publics, fuites, moteurs de recherche. Ni piratage ni accès privilégié — juste de l'agrégation de ce qui est déjà accessible.",en:"Intelligence from open sources: public profiles, breaches, search engines. No hacking, no privileged access — just aggregating what's already reachable."} },
+  { t:{fr:"Empreinte numérique",en:"Digital footprint"}, tag:"footprint", d:{fr:"L'ensemble des traces reliables à toi : comptes, pseudos, mails, numéros, photos, métadonnées. Ce que tu cherches à réduire.",en:"Every trace tied to you: accounts, handles, emails, numbers, photos, metadata. What you're trying to shrink."} },
+  { t:{fr:"Énumération",en:"Enumeration"}, tag:"enumeration", d:{fr:"Vérifier qu'un compte existe pour un mail/numéro donné, en exploitant les réponses des API de connexion/inscription. Souvent hors de ton contrôle : c'est une faiblesse côté plateforme, pas un réglage.",en:"Checking whether an account exists for a given email/number by exploiting login/signup API responses. Often outside your control: it's a platform weakness, not a setting."} },
+  { t:{fr:"Pivot",en:"Pivot"}, tag:"", d:{fr:"Un élément partagé qui permet de sauter d'un compte à un autre : même pseudo, avatar, mail ou numéro réutilisé. Tuer les pivots = casser les liens entre tes comptes.",en:"A shared element that lets someone jump from one account to another: a reused handle, avatar, email or number. Killing pivots = breaking the links between your accounts."} },
+  { t:{fr:"Fuzzy matching",en:"Fuzzy matching"}, tag:"", d:{fr:"Appariement approximatif. <code>gottagofast</code>, <code>g0ttag0fast</code>, <code>gottagofaast_</code> sont reclusterisés comme le même radical — d'où l'inutilité des « variantes » d'un pseudo.",en:"Approximate matching. <code>gottagofast</code>, <code>g0ttag0fast</code>, <code>gottagofaast_</code> get re-clustered as the same root — which is why handle “variants” are pointless."} },
+  { t:{fr:"Compartimentation",en:"Compartmentation"}, tag:"", d:{fr:"Cloisonner son identité en pools étanches (perso / loisir / pro), chacun avec ses propres identifiants, sans aucun croisement entre eux.",en:"Splitting your identity into watertight pools (personal / leisure / work), each with its own identifiers and no crossing between them."} },
+  { t:{fr:"Pool d'identité",en:"Identity pool"}, tag:"", d:{fr:"Un ensemble cohérent d'identifiants — mail + numéro + handle + avatar + device — dédié à un seul usage.",en:"A coherent set of identifiers — email + number + handle + avatar + device — dedicated to a single use."} },
+  { t:{fr:"Modèle de menace",en:"Threat model"}, tag:"threat model", d:{fr:"La question « contre qui / quoi je me protège, et à quel coût ». Il détermine où mettre l'effort ; sans lui, on sur-investit ou on se protège de la mauvaise chose.",en:"The question “who/what am I protecting against, and at what cost”. It decides where to spend effort; without it you over-invest or protect the wrong thing."} },
+  { t:{fr:"Data broker",en:"Data broker"}, tag:"data broker", d:{fr:"Société qui agrège et revend des profils personnels. Cible du travail « curatif » (opt-out, effacement).",en:"A company that aggregates and resells personal profiles. The target of “cleanup” work (opt-outs, erasure)."} },
+  { t:{fr:"Credential stuffing",en:"Credential stuffing"}, tag:"", d:{fr:"Rejeu automatisé de couples mail/mot de passe issus de fuites sur d'autres sites. Contré par un mot de passe unique par compte.",en:"Automated replay of email/password pairs from breaches against other sites. Countered by a unique password per account."} },
+  { t:{fr:"SIM-swap",en:"SIM-swap"}, tag:"", d:{fr:"Détournement de ton numéro via l'ingénierie sociale de l'opérateur, pour intercepter tes SMS de 2FA. La raison de préférer le TOTP au SMS.",en:"Hijacking your number via social engineering of the carrier, to intercept your 2FA texts. The reason to prefer TOTP over SMS."} },
+  { t:{fr:"TOTP",en:"TOTP"}, tag:"", d:{fr:"Code à usage unique généré <b>localement</b> par une app d'authentification. Pas de réseau, pas interceptable par SIM-swap.",en:"A one-time code generated <b>locally</b> by an authenticator app. No network, not interceptable by SIM-swap."} },
+  { t:{fr:"SSO",en:"SSO"}, tag:"single sign-on", d:{fr:"« Se connecter avec Google / Apple ». Réduit le nombre de mots de passe, mais crée un pivot vers ton compte pivot.",en:"“Sign in with Google / Apple”. Cuts the number of passwords, but creates a pivot toward your pivot account."} },
+  { t:{fr:"EXIF",en:"EXIF"}, tag:"", d:{fr:"Métadonnées embarquées dans une photo : date, modèle d'appareil, souvent coordonnées GPS. À retirer avant toute publication.",en:"Metadata embedded in a photo: date, device model, often GPS coordinates. Strip it before publishing."} },
+  { t:{fr:"Discoverability",en:"Discoverability"}, tag:"", d:{fr:"Les réglages qui déterminent si on peut te trouver via ton mail, ton numéro ou tes contacts. À couper pour réduire la liaison.",en:"The settings that decide whether you can be found via your email, number or contacts. Turn them off to cut the linkage."} },
+  { t:{fr:"KYC",en:"KYC"}, tag:"know your customer", d:{fr:"Vérification d'identité (opérateur, banque). C'est ce qui fait qu'une eSIM « à ton nom » reste attribuable à toi.",en:"Identity verification (carrier, bank). It's what makes an eSIM “in your name” still attributable to you."} },
+  { t:{fr:"Alias mail",en:"Email alias"}, tag:"", d:{fr:"Adresse secondaire qui redirige vers ta vraie boîte, dédiée à un usage et révocable. À ne pas confondre avec le plus-addressing (<code>nom+tag@</code>), trivialement retirable.",en:"A secondary address that forwards to your real inbox, dedicated to one use and revocable. Not to be confused with plus-addressing (<code>name+tag@</code>), which is trivially stripped."} },
+  { t:{fr:"Attaque par corrélation",en:"Correlation attack"}, tag:"", d:{fr:"Recouper plusieurs signaux faibles — même avatar, mêmes heures d'activité, même device — pour relier des comptes que tu croyais séparés.",en:"Cross-referencing several weak signals — same avatar, same active hours, same device — to link accounts you thought were separate."} },
+];
+
+const BP = [
+  { top:true, t:{fr:"La règle de non-croisement",en:"The non-crossing rule"}, body:{
+    fr:["C'est la mère de toutes les règles. Chaque pool (perso / loisir / pro) doit avoir ses <b>propres</b> mail, numéro, handle, avatar — et idéalement device. Le péché unique : réutiliser un seul identifiant d'un pool dans un autre.","Pourquoi ça pèse autant : il suffit d'<b>un</b> croisement pour relier deux pools entiers. Un compte « loisir » ouvert avec ton mail perso, et toute la séparation s'effondre. Tout le reste du guide n'est que de l'optimisation autour de cette règle."],
+    en:["This is the mother of all rules. Each pool (personal / leisure / work) must have its <b>own</b> email, number, handle, avatar — and ideally device. The one sin: reusing a single identifier from one pool in another.","Why it weighs so much: <b>one</b> crossing is enough to link two entire pools. A “leisure” account opened with your personal email, and the whole separation collapses. Everything else in this guide is just optimization around this rule."]} },
+  { t:{fr:"Discipline de handle",en:"Handle discipline"}, body:{
+    fr:["Un pseudo différent <b>par plateforme</b>, sans racine commune. Les « variantes » (<code>gottagofast</code>, <code>gotta_go_faster</code>…) ne servent à rien : le fuzzy matching les recolle. Il faut des chaînes décorrélées, pas des déclinaisons.","Ne cherche pas à les mémoriser : génère un handle unique par compte et range-le dans ton gestionnaire de mots de passe, à côté du login. Zéro charge mentale, zéro pivot."],
+    en:["A different handle <b>per platform</b>, with no shared root. “Variants” (<code>gottagofast</code>, <code>gotta_go_faster</code>…) are useless: fuzzy matching glues them back together. You need uncorrelated strings, not derivatives.","Don't try to memorize them: generate a unique handle per account and store it in your password manager next to the login. Zero mental load, zero pivot."]} },
+  { t:{fr:"Stratégie de mails alias",en:"Email alias strategy"}, body:{
+    fr:["Un vrai alias, c'est une <b>adresse distincte</b> qui redirige vers ta boîte (domaine catch-all ou service d'alias), révocable individuellement. Le <code>plus-addressing</code> (<code>mon.mail+site@</code>) n'isole rien : il se retire d'un coup de regex et laisse voir ton adresse réelle.","Un alias par pool d'usage, voire par service sensible. Si un alias se met à recevoir du spam, tu sais quel service a fuité — et tu le coupes sans toucher au reste."],
+    en:["A real alias is a <b>distinct address</b> that forwards to your inbox (catch-all domain or alias service), individually revocable. <code>Plus-addressing</code> (<code>my.mail+site@</code>) isolates nothing: it's stripped with one regex and still exposes your real address.","One alias per usage pool, or even per sensitive service. If an alias starts getting spam, you know which service leaked — and you cut it without touching the rest."]} },
+  { t:{fr:"Compartimentation des numéros",en:"Number compartmentation"}, body:{
+    fr:["Un numéro dédié pour le pool public/loisir, ton numéro perso réservé au privé. Trois écueils : certaines eSIM sont <b>data-only</b> et ne reçoivent pas les OTP ; un prépayé qui expire peut être <b>recyclé</b> et servir à du recovery sur tes comptes ; et deux SIM dans le même téléphone partagent le device (IP, identifiant pub, localisation) — les numéros diffèrent, le device corrèle.","Ne fais jamais d'un numéro ton ancre 2FA/recovery : bascule la 2FA en TOTP. Le numéro sert à l'inscription, pas à la sécurité."],
+    en:["A dedicated number for the public/leisure pool, your personal number kept for private use. Three pitfalls: some eSIMs are <b>data-only</b> and don't receive OTPs; an expiring prepaid can be <b>recycled</b> and used for recovery on your accounts; and two SIMs in the same phone share the device (IP, ad ID, location) — the numbers differ, the device correlates.","Never make a number your 2FA/recovery anchor: move 2FA to TOTP. The number is for signup, not for security."]} },
+  { t:{fr:"Hiérarchie de la 2FA",en:"2FA hierarchy"}, body:{
+    fr:["Par ordre de robustesse : <b>clé physique</b> (FIDO2) &gt; <b>TOTP</b> (app) &gt; <b>SMS</b>. Le SMS est vulnérable au SIM-swap ; à éviter sur tout compte à valeur. Garde tes codes de secours hors-ligne, pas dans la même boîte mail que le compte qu'ils protègent."],
+    en:["In order of robustness: <b>security key</b> (FIDO2) &gt; <b>TOTP</b> (app) &gt; <b>SMS</b>. SMS is vulnerable to SIM-swapping; avoid it on any account of value. Keep your backup codes offline, not in the same inbox as the account they protect."]} },
+  { t:{fr:"Le SSO sans se tirer une balle",en:"SSO without shooting yourself in the foot"}, body:{
+    fr:["Le SSO réduit la surface d'attaque (pas de mot de passe à fuiter), mais crée de la <b>corrélation</b>. Trois règles : utilise le compte Google du <b>bon pool</b> (jamais ton Google perso sur un compte loisir) ; jamais de SSO sur un compte sensible (banque, mail principal, admin) — ça devient un point de défaillance unique ; et blinde le compte Google lui-même (TOTP / clé), puisqu'il est devenu ta clé maîtresse.","Un mail alias + mot de passe dédié est plus « divorçable » qu'un SSO : pour un compte que tu voudras isoler ou fermer plus tard, préfère-le."],
+    en:["SSO shrinks the attack surface (no password to leak) but creates <b>correlation</b>. Three rules: use the Google account of the <b>right pool</b> (never your personal Google on a leisure account); never SSO on a sensitive account (bank, main email, admin) — it becomes a single point of failure; and harden the Google account itself (TOTP / key), since it's become your master key.","An email alias + dedicated password is more “divorceable” than SSO: for an account you'll want to isolate or close later, prefer it."]} },
+  { t:{fr:"Hygiène de migration",en:"Migration hygiene"}, body:{
+    fr:["Quand tu changes un identifiant, <b>retire l'ancien</b>, ne te contente pas d'ajouter le nouveau. Un numéro/mail résiduel en recovery maintient la liaison alors que tu la crois coupée. Vérifie qu'après bascule, l'ancien n'est plus ni identifiant de connexion, ni de récupération, ni « de confiance ».","Une migration étalée sur des semaines, c'est là qu'on oublie deux comptes — et un seul compte public resté sur le mauvais identifiant rétablit le pont. Tiens une liste de suivi (plateforme / ancien retiré ? / nouveau posé ? / 2FA basculée ?)."],
+    en:["When you change an identifier, <b>remove the old one</b> — don't just add the new. A leftover recovery number/email keeps the link alive when you think it's cut. After switching, check the old one is no longer a login, a recovery, or a “trusted” identifier.","A migration spread over weeks is exactly where you forget a couple of accounts — and a single public account left on the wrong identifier rebuilds the bridge. Keep a tracking list (platform / old removed? / new set? / 2FA moved?)."]} },
+  { t:{fr:"L'avatar est un pivot",en:"The avatar is a pivot"}, body:{
+    fr:["Un reverse-image relie tes comptes aussi sûrement qu'un pseudo commun. Avatar unique (ou neutre) par pool, et pense à retirer l'EXIF des images que tu téléverses comme avatar. Une photo perso réutilisée partout, c'est un handle déguisé."],
+    en:["A reverse-image search links your accounts as reliably as a shared handle. A unique (or neutral) avatar per pool, and remember to strip EXIF from the images you upload as avatars. A personal photo reused everywhere is a handle in disguise."]} },
+  { t:{fr:"Partir du principe que la fuite a déjà eu lieu",en:"Assume the breach has already happened"}, body:{
+    fr:["Considère tout mot de passe apparu dans une fuite comme brûlé. Mot de passe unique par compte via gestionnaire, 2FA en TOTP, alerte HIBP sur tes mails pour être prévenu des prochaines. Le but n'est pas d'éviter toute fuite (impossible) mais qu'une fuite reste <b>cloisonnée</b> à un seul compte."],
+    en:["Treat any password that's appeared in a breach as burned. A unique password per account via a manager, TOTP-based 2FA, HIBP alerts on your emails so you're warned of the next ones. The goal isn't to avoid every breach (impossible) but to keep a breach <b>contained</b> to a single account."]} },
+];
+
+const MYTHS = [
+  { m:{fr:"« Des variantes de pseudo, ça brouille les pistes. »",en:"“Handle variants throw people off.”"}, r:{fr:"Le fuzzy matching reclusterise toutes les déclinaisons d'un même radical. Il faut une <b>chaîne décorrélée</b>, pas une variante.",en:"Fuzzy matching re-clusters every derivative of the same root. You need an <b>uncorrelated string</b>, not a variant."} },
+  { m:{fr:"« Mon compte est privé, donc invisible. »",en:"“My account is private, so it's invisible.”"}, r:{fr:"Le privé cache le contenu et les listes d'abonnés — pas le username, le nom, l'avatar, la bio ni l'ID. Le compte reste <b>énumérable</b>.",en:"Private hides content and follower lists — not the username, name, avatar, bio or ID. The account is still <b>enumerable</b>."} },
+  { m:{fr:"« J'ai une eSIM, je suis anonyme. »",en:"“I have an eSIM, so I'm anonymous.”"}, r:{fr:"Un numéro reste attribuable via l'opérateur (KYC). C'est de la <b>séparation</b>, pas de l'anonymat.",en:"A number stays attributable via the carrier (KYC). It's <b>separation</b>, not anonymity."} },
+  { m:{fr:"« Je change le réglage, le problème est réglé. »",en:"“I change the setting, problem solved.”"}, r:{fr:"Un réglage agit sur l'exposition <b>future</b>. Ce qui est déjà indexé, mis en cache ou dans les fuites ne se scrubbe pas comme ça.",en:"A setting acts on <b>future</b> exposure. What's already indexed, cached or in breaches doesn't get scrubbed that way."} },
+  { m:{fr:"« <code>mon.mail+tiktok@</code> me protège. »",en:"“<code>my.mail+tiktok@</code> protects me.”"}, r:{fr:"Le plus-addressing se retire d'un coup de regex et laisse voir ton adresse réelle. Un <b>vrai alias</b> (adresse distincte), lui, isole.",en:"Plus-addressing is stripped with one regex and still shows your real address. A <b>real alias</b> (a distinct address) actually isolates."} },
+  { m:{fr:"« Un VPN me rend anonyme. »",en:"“A VPN makes me anonymous.”"}, r:{fr:"Un VPN change ton IP, pas ton identité applicative : comptes, cookies, empreinte de navigateur et logins te trahissent pareil. Utile contre l'IP-tracking, <b>inutile contre la corrélation par identifiants</b>.",en:"A VPN changes your IP, not your app-level identity: accounts, cookies, browser fingerprint and logins give you away all the same. Useful against IP-tracking, <b>useless against identifier-based correlation</b>."} },
+  { m:{fr:"« Supprimer l'appli supprime mes données. »",en:"“Deleting the app deletes my data.”"}, r:{fr:"Désinstaller un client ne supprime ni le compte côté serveur, ni ce qui a fuité. Il faut <b>supprimer le compte</b> et demander l'effacement.",en:"Uninstalling a client removes neither the server-side account nor what's leaked. You have to <b>delete the account</b> and request erasure."} },
+  { m:{fr:"« Le SSO, c'est forcément moins sûr. »",en:"“SSO is necessarily less secure.”"}, r:{fr:"Pour la surface d'attaque, souvent l'inverse (pas de mot de passe à fuiter). Le vrai enjeu du SSO, c'est la <b>corrélation</b>, pas la sécurité.",en:"For the attack surface, often the opposite (no password to leak). The real issue with SSO is <b>correlation</b>, not security."} },
+];
+
+const TM = [
+  { n:"Q1", h:{fr:"Contre qui ?",en:"Against whom?"}, p:{fr:"Un curieux, un recruteur, un ex, un broker automatisé, un adversaire ciblé ? Le profil détermine tout le reste.",en:"A nosy stranger, a recruiter, an ex, an automated broker, a targeted adversary? The profile drives everything else."} },
+  { n:"Q2", h:{fr:"Qu'est-ce que je protège ?",en:"What am I protecting?"}, p:{fr:"Ta localisation, ton vrai nom, le lien entre tes comptes, l'accès à tes comptes sensibles ? Nomme-le précisément.",en:"Your location, your real name, the link between your accounts, access to your sensitive accounts? Name it precisely."} },
+  { n:"Q3", h:{fr:"Quel coût pour l'attaquant ?",en:"What's the cost to the attacker?"}, p:{fr:"Un lookup gratuit en 2 secondes, une enquête manuelle d'une heure, ou une réquisition légale ? Ça change l'échelle du risque.",en:"A free 2-second lookup, an hour of manual digging, or a legal request? It changes the scale of the risk."} },
+  { n:"Q4", h:{fr:"Quelle conséquence si ça tombe ?",en:"What's the fallout if it drops?"}, p:{fr:"Gênant, embarrassant, ou dangereux ? Le pire cas plausible calibre l'effort à fournir.",en:"Annoying, embarrassing, or dangerous? The plausible worst case calibrates the effort."} },
+];
+const TM_NOTE = {fr:"l'effort se met là où le coût pour l'attaquant est <b>faible</b> et la conséquence <b>forte</b>. Inutile de se blinder contre un adversaire étatique si le vrai risque, c'est un lookup à 2 €. Réduire la piste automatisable — celle qui coûte zéro à l'attaquant — est presque toujours le meilleur retour sur effort.",
+  en:"spend effort where the cost to the attacker is <b>low</b> and the consequence <b>high</b>. No point armoring against a state adversary if the real risk is a €2 lookup. Reducing the automatable trail — the one that costs the attacker nothing — is almost always the best return on effort."};
+
+const KIT = [
+  { c:{fr:"Fuites",en:"Breaches"}, p:{fr:"<b>Have I Been Pwned</b> — vérifie tes mails et active les alertes pour être prévenu des prochaines fuites.",en:"<b>Have I Been Pwned</b> — check your emails and turn on alerts to be warned of future breaches."} },
+  { c:{fr:"Pseudos",en:"Handles"}, p:{fr:"Recherche multi-plateforme d'un username (type <b>WhatsMyName / Sherlock</b>) — passée sur tes propres handles, elle révèle ce qu'un pivot username expose.",en:"Cross-platform username search (like <b>WhatsMyName / Sherlock</b>) — run on your own handles, it reveals what a username pivot exposes."} },
+  { c:{fr:"Image",en:"Image"}, p:{fr:"<b>Reverse-image search</b> sur tes avatars pour voir s'ils relient tes comptes ou remontent à une source identifiante.",en:"<b>Reverse-image search</b> on your avatars to see whether they link your accounts or trace back to an identifying source."} },
+  { c:{fr:"Dorking",en:"Dorking"}, p:{fr:"Requêtes Google ciblées (<code>site:</code>, <code>intext:</code>, <code>filetype:</code>) sur ton nom, tes handles et tes mails.",en:"Targeted Google queries (<code>site:</code>, <code>intext:</code>, <code>filetype:</code>) on your name, handles and emails."} },
+  { c:{fr:"Métadonnées",en:"Metadata"}, p:{fr:"Une <b>visionneuse EXIF</b> pour contrôler tes photos avant publication — surtout la présence de coordonnées GPS.",en:"An <b>EXIF viewer</b> to check your photos before posting — especially for GPS coordinates."} },
+  { c:{fr:"Curatif",en:"Cleanup"}, p:{fr:"Services d'<b>opt-out des brokers</b> et demandes d'effacement <b>RGPD (art. 17)</b> pour ce qui est déjà dehors.",en:"Broker <b>opt-out services</b> and <b>GDPR erasure requests (art. 17)</b> for what's already out there."} },
+];
+
+/* ============================ état & stockage ============================ */
+const STATE_KEY = "amiaghost_state_v1", LANG_KEY = "amiaghost_lang";
+const RECUR_DAYS = 90;
+
+const store = (() => {
+  let ok = false;
+  try { localStorage.setItem("__t","1"); localStorage.removeItem("__t"); ok = true; } catch(e){ ok = false; }
+  let mem = {};
+  return {
+    persistent: ok,
+    load(){ if(!ok) return mem; try { return JSON.parse(localStorage.getItem(STATE_KEY) || "{}"); } catch(e){ return {}; } },
+    save(v){ if(!ok){ mem = v; return; } try { localStorage.setItem(STATE_KEY, JSON.stringify(v)); } catch(e){} },
+    loadLang(){ try { return localStorage.getItem(LANG_KEY); } catch(e){ return null; } },
+    saveLang(l){ try { localStorage.setItem(LANG_KEY, l); } catch(e){} },
+  };
+})();
+
+function detectLang(){
+  const s = store.loadLang();
+  if(s==="fr"||s==="en") return s;
+  return (navigator.language||"en").toLowerCase().startsWith("fr") ? "fr" : "en";
+}
+
+let lang = detectLang();
+let state = store.load();
+
+const $ = s => document.querySelector(s);
+const L = o => (o && typeof o === "object" && !Array.isArray(o)) ? (o[lang] ?? o.en ?? o.fr) : o;
+const allItems = DATA.flatMap(c => c.items);
+const MAX = allItems.reduce((a,i)=>a+i.pts, 0);
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const now = () => Date.now();
+const daysSince = ts => (now() - ts) / 86400000;
+const isDue = it => it.recurring && state[it.id]?.done && daysSince(state[it.id].ts||0) > RECUR_DAYS;
+
+function gaugeColor(pct){
+  const hue = 14 + (168-14)*(pct/100), sat = 72 - 12*(pct/100), lig = 58 - 6*(pct/100);
+  return `hsl(${hue.toFixed(0)} ${sat.toFixed(0)}% ${lig.toFixed(0)}%)`;
+}
+const ARC_LEN = Math.PI * 116;
+
+/* ============================ chrome statique ============================ */
+function applyStaticUI(){
+  const u = UI[lang];
+  document.documentElement.lang = lang;
+  $("#brandSub").textContent = u.brandSub;
+  $("#tabTrack").textContent = u.tabTrack;
+  $("#tabGuide").textContent = u.tabGuide;
+  $("#ofPts").textContent = u.ofPts(MAX);
+  $("#covWord").textContent = u.covWord;
+  $("#settingsWord").textContent = u.settingsWord;
+  $("#priWord").textContent = u.priWord;
+  $("#dueWord").textContent = u.dueWord;
+  $("#banner").textContent = u.banner;
+  $("#exportBtn").textContent = u.exportBtn;
+  $("#importBtn").textContent = u.importBtn;
+  $("#resetBtn").textContent = u.resetBtn;
+  $("#footNote").textContent = u.footNote;
+  $("#guideLede").textContent = u.guideLede;
+  document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("is-active", b.dataset.lang===lang));
+}
+
+/* ============================ tracker ============================ */
+function mountTracker(){
+  const u = UI[lang];
+  const host = $("#cats"); host.innerHTML = "";
+  DATA.forEach((cat, ci) => {
+    const sec = document.createElement("section");
+    sec.className = "cat";
+    sec.innerHTML = `
+      <div class="cat-head">
+        <span class="cat-idx">${String(ci+1).padStart(2,"0")}</span>
+        <span class="cat-title">${L(cat.title)} <span class="cat-sub">· ${L(cat.sub)}</span>${cat.priority?`<span class="cat-flag">${u.catFlag}</span>`:""}</span>
+        <span class="cat-score" data-cat="${ci}"></span>
+      </div>`;
+    cat.items.forEach(it => {
+      const row = document.createElement("div");
+      row.className = "item"; row.dataset.id = it.id; row.tabIndex = 0; row.setAttribute("role","checkbox");
+      row.innerHTML = `
+        <span class="box"><svg viewBox="0 0 20 20" fill="none"><path d="M4 10.5l4 4 8-9" stroke="#0a0e17" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <div class="body">
+          <div class="lbl"><b>${L(it.label)}</b></div>
+          ${it.why ? `<div class="why">${L(it.why)}</div>` : ""}
+          <div class="tags">
+            ${it.priority ? `<span class="tag pri">${u.badgePri}</span>` : ""}
+            ${it.recurring ? `<span class="tag rec">${u.badgeRec}</span>` : ""}
+            <span class="tag due" data-due style="display:none">${u.badgeDue}</span>
+          </div>
+        </div>
+        <span class="pts">${it.pts} pts</span>`;
+      row.addEventListener("click", () => toggle(it.id));
+      row.addEventListener("keydown", e => { if(e.key===" "||e.key==="Enter"){ e.preventDefault(); toggle(it.id); } });
+      sec.appendChild(row);
+    });
+    host.appendChild(sec);
+  });
+}
+
+let shown = 0, raf = null;
+function animateScore(target){
+  if(reduceMotion){ shown = target; $("#score").textContent = target; return; }
+  cancelAnimationFrame(raf);
+  const from = shown, start = performance.now(), dur = 420;
+  const step = t => {
+    const k = Math.min(1,(t-start)/dur), e = 1-Math.pow(1-k,3);
+    shown = Math.round(from+(target-from)*e); $("#score").textContent = shown;
+    if(k<1) raf = requestAnimationFrame(step); else shown = target;
+  };
+  raf = requestAnimationFrame(step);
+}
+
+function refresh(){
+  let score=0, done=0, priLeft=0, dueN=0;
+  allItems.forEach(it => {
+    const on = !!state[it.id]?.done;
+    if(on){ score += it.pts; done++; }
+    if(it.priority && !on) priLeft++;
+    const row = document.querySelector(`.item[data-id="${it.id}"]`);
+    if(!row) return;
+    row.classList.toggle("done", on);
+    row.setAttribute("aria-checked", on ? "true" : "false");
+    const due = isDue(it); if(due) dueN++;
+    row.querySelector("[data-due]").style.display = due ? "" : "none";
+  });
+  DATA.forEach((cat, ci) => {
+    const got = cat.items.reduce((a,i)=> a + (state[i.id]?.done ? i.pts : 0), 0);
+    const tot = cat.items.reduce((a,i)=> a + i.pts, 0);
+    const el = $(`.cat-score[data-cat="${ci}"]`); if(el) el.innerHTML = `<b>${got}</b> / ${tot}`;
+  });
+
+  const pct = Math.round((score/MAX)*100);
+  const tier = [...TIERS].reverse().find(t => pct >= t.at) || TIERS[0];
+  const col = gaugeColor(pct);
+  const arc = $("#arc");
+  arc.style.stroke = col;
+  arc.style.strokeDashoffset = (ARC_LEN*(1-pct/100)).toFixed(1);
+  const ang = Math.PI*(1-pct/100);
+  const pip = $("#pip");
+  pip.setAttribute("cx", (140+116*Math.cos(ang)).toFixed(1));
+  pip.setAttribute("cy", (152-116*Math.sin(ang)).toFixed(1));
+  pip.style.stroke = col;
+
+  const tl = tier[lang];
+  $("#tier").textContent = tl.name; $("#tier").style.color = col;
+  $("#flavor").textContent = tl.flavor;
+  $("#cov").textContent = pct+"%";
+  $("#doneN").textContent = done;
+  $("#totalN").textContent = allItems.length;
+  $("#priN").textContent = priLeft;
+  $("#priChip").style.opacity = priLeft ? "1" : ".55";
+  $("#dueN").textContent = dueN;
+  $("#dueChip").style.display = dueN ? "" : "none";
+  animateScore(score);
+}
+
+function toggle(id){
+  const cur = !!state[id]?.done;
+  state[id] = cur ? { done:false, ts:state[id]?.ts||0 } : { done:true, ts:now() };
+  store.save(state); refresh();
+}
+
+/* ============================ guide ============================ */
+function gSec(idx, title, sub, inner){
+  return `<section class="g-sec"><div class="g-head"><span class="g-idx">${idx}</span><span class="g-title">${title} <span class="g-sub">· ${sub}</span></span></div>${inner}</section>`;
+}
+function mountGuide(){
+  const u = UI[lang];
+  const gloss = `<div class="glossary">${GLOSSARY.map(g =>
+    `<dl class="term"><dt>${L(g.t)}${g.tag?`<span>${g.tag}</span>`:""}</dt><dd>${L(g.d)}</dd></dl>`).join("")}</div>`;
+  const bp = BP.map(b =>
+    `<details class="acc"><summary><svg class="caret" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${L(b.t)}${b.top?`<span class="wt">${u.leverMax}</span>`:""}</summary><div class="acc-body">${L(b.body).map(p=>`<p>${p}</p>`).join("")}</div></details>`).join("");
+  const myths = MYTHS.map(m =>
+    `<div class="myth"><div class="m"><span class="x">✗</span><span>${L(m.m)}</span></div><div class="r"><span class="v">✓</span><span>${L(m.r)}</span></div></div>`).join("");
+  const tm = `<div class="tm">${TM.map(q =>
+    `<div class="q"><div class="n">${q.n}</div><h4>${L(q.h)}</h4><p>${L(q.p)}</p></div>`).join("")}</div><div class="tm-note"><b>${u.tmRule}</b> ${L(TM_NOTE)}</div>`;
+  const kit = `<div class="kit">${KIT.map(k =>
+    `<div class="k"><div class="cat-lbl">${L(k.c)}</div><p>${L(k.p)}</p></div>`).join("")}</div>`;
+
+  $("#guide-sections").innerHTML =
+      gSec("01", u.secGloss, u.secGlossSub, gloss)
+    + gSec("02", u.secBP,    u.secBPSub,    bp)
+    + gSec("03", u.secMyth,  u.secMythSub,  myths)
+    + gSec("04", u.secTM,    u.secTMSub,    tm)
+    + gSec("05", u.secKit,   u.secKitSub,   kit);
+}
+
+/* ============================ contrôles ============================ */
+$("#resetBtn").addEventListener("click", () => {
+  if(!confirm(UI[lang].confirmReset)) return;
+  state = {}; store.save(state); refresh();
+});
+$("#exportBtn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(state,null,2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "amiaghost-" + new Date().toISOString().slice(0,10) + ".json";
+  a.click(); URL.revokeObjectURL(a.href);
+});
+$("#importBtn").addEventListener("click", () => $("#importFile").click());
+$("#importFile").addEventListener("change", async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try { const p = JSON.parse(await f.text()); if(p && typeof p==="object"){ state = p; store.save(state); refresh(); } }
+  catch(err){ alert(UI[lang].importError); }
+  e.target.value = "";
+});
+
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    const view = tab.dataset.view;
+    document.querySelectorAll(".tab").forEach(t => {
+      const on = t===tab; t.classList.toggle("is-active", on); t.setAttribute("aria-selected", on?"true":"false");
+    });
+    $("#view-track").hidden = view!=="track";
+    $("#view-guide").hidden = view!=="guide";
+    window.scrollTo({ top:0, behavior: reduceMotion ? "auto" : "smooth" });
+  });
+});
+
+function setLang(l){
+  lang = l; store.saveLang(l);
+  applyStaticUI(); mountTracker(); mountGuide(); refresh();
+}
+document.querySelectorAll(".lang-btn").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
+
+/* ============================ init ============================ */
+if(!store.persistent) $("#banner").style.display = "block";
+applyStaticUI(); mountTracker(); mountGuide(); refresh();
+</script>
+</body>
+</html>
